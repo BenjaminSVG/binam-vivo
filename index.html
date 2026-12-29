@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es" data-vivo="1" data-locale="">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com https://ajax.aspnetcdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binam Data</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vivo/viewer.css">
+</head>
+<body class="v-report">
+<header class="titlebar">
+  <div class="tb-l">
+    <button class="tbi" data-act="save" data-ico="save" title="Guardar (descarga el proyecto)" aria-label="Guardar"></button>
+    <button class="tbi" id="btn-undo" data-act="undo" data-ico="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"></button>
+    <button class="tbi" id="btn-redo" data-act="redo" data-ico="redo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"></button>
+    <span class="tb-sep"></span>
+    <input id="projname" class="tb-name" aria-label="Nombre del proyecto" placeholder="Informe sin título">
+    <span class="tb-saved" id="savedat"></span><span class="tb-dd" data-ico="caret"></span>
+  </div>
+  <div class="tb-r">
+    <button class="tbi" data-act="options" data-ico="gear" title="Opciones y configuración" aria-label="Configuración"></button>
+    <button id="ui-theme-button" class="tbi tbi-w" popovertarget="ui-theme-options" title="Tema de la interfaz" aria-label="Tema"><span data-ico="sun"></span><span data-ico="caret"></span></button>
+    <div id="ui-theme-options" popover>
+      <fieldset>
+        <legend>Tema de la interfaz</legend>
+        <label><input type="radio" name="ui-theme" value="light"> Claro</label>
+        <label><input type="radio" name="ui-theme" value="dark"> Oscuro</label>
+        <label><input type="radio" name="ui-theme" value="system"> Valor predeterminado del sistema</label>
+      </fieldset>
+    </div>
+    <button class="tb-user" id="btn-signin" data-act="signin" title="Iniciar sesión">Iniciar sesión</button>
+    <button class="avatar" data-act="signin" data-ico="user" aria-label="Cuenta"></button>
+  </div>
+</header>
+
+<nav class="menubar">
+  <div id="menutabs" class="menutabs" role="tablist"></div>
+  <button id="btn-share" class="share" data-act="sharemenu" title="Compartir" aria-haspopup="menu"><span data-ico="share"></span>Compartir<span data-ico="caret"></span></button>
+</nav>
+<section id="ribbon" class="ribbon" aria-label="Cinta de opciones"></section>
+
+<div class="shell">
+  <nav id="leftnav" class="leftnav" aria-label="Vistas"></nav>
+  <main>
+    <section id="view-report" class="view on">
+      <div class="center">
+        <div class="canvaswrap" id="canvaswrap"><div id="pagebox"><div id="canvas" class="canvas"></div></div></div>
+        <div class="pagebar" id="pagebar"></div>
+      </div>
+      <aside class="rpane collapsed" id="pane-filters" data-title="Filtros">
+        <button class="ptab" aria-label="Expandir Filtros" title="Expandir Filtros"><span data-ico="dblL"></span><span class="pt">Filtros</span></button>
+        <div class="pbody">
+          <div class="phead"><h2>Filtros</h2><button class="chev" aria-label="Contraer Filtros" title="Contraer Filtros" data-ico="dblR"></button></div>
+          <div class="fsec"><h3>Filtros en este visual</h3><p class="muted">Pendiente (hito M5).</p></div>
+          <div class="fsec"><h3>Filtros en esta página</h3><p class="muted">Pendiente (hito M5). Mientras tanto usa segmentadores.</p></div>
+          <div class="fsec"><h3>Filtros en todas las páginas</h3><p class="muted">Pendiente (hito M5).</p></div>
+        </div>
+      </aside>
+      <aside class="rpane" id="pane-viz" data-title="Visualizaciones">
+        <button class="ptab" aria-label="Expandir Visualizaciones" title="Expandir Visualizaciones"><span data-ico="dblL"></span><span class="pt">Visualizaciones</span></button>
+        <div class="pbody">
+          <div class="phead"><h2>Visualizaciones</h2><button class="chev" aria-label="Contraer Visualizaciones" title="Contraer Visualizaciones" data-ico="dblR"></button></div>
+          <div id="vizpane"><p class="muted">Selecciona un visual o añade uno nuevo.</p></div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="view-data" class="view">
+      <div class="center scroll"><div id="datapreview"></div></div>
+    </section>
+
+    <section id="view-model" class="view">
+      <div class="center">
+        <div class="mdl-main">
+          <div id="mdl-diagram" class="diagram"><div id="mdl-box"><div id="mdl-inner"></div></div></div>
+          <div id="mdl-detail" class="mdl-detail" hidden>
+            <div class="card"><h3>Relaciones</h3><div id="rels"></div><div class="row" id="relform"></div></div>
+            <div class="card"><h3>Medidas DAX</h3>
+              <div class="measurelayout"><div id="measurelist"></div><div id="measureeditor"></div></div></div>
+          </div>
+        </div>
+        <div class="pagebar" id="mdl-tabs">
+          <button id="mdl-tab-all" class="pg on">Todas las tablas</button>
+          <button id="mdl-tab-det" class="pg">Relaciones y medidas</button>
+        </div>
+      </div>
+      <aside class="rpane props" id="pane-props">
+        <div class="pbody">
+          <div class="phead"><h2>Propiedades</h2></div>
+          <div id="propbody"></div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="view-pq" class="view"></section>
+    <section id="view-dax" class="view"></section>
+  </main>
+
+  <aside class="rpane" id="pane-data" data-title="Datos">
+    <button class="ptab" aria-label="Expandir Datos" title="Expandir Datos"><span data-ico="dblL"></span><span class="pt">Datos</span></button>
+    <div class="pbody">
+      <div class="phead"><h2>Datos</h2><button class="chev" aria-label="Contraer Datos" title="Contraer Datos" data-ico="dblR"></button></div>
+      <div class="dtabs" id="dtabs"><button data-dtab="tables" class="on">Tablas</button><button data-dtab="model">Modelo</button></div>
+      <div class="searchbox"><span data-ico="search"></span><input id="fieldsearch" placeholder="Buscar" aria-label="Buscar campos"></div>
+      <div id="fieldtree"></div>
+    </div>
+  </aside>
+</div>
+
+<footer class="statusbar">
+  <span id="st-left">Página 1 de 1</span>
+  <span id="st-land" class="st-land" hidden></span>
+  <span class="st-sp"></span>
+  <div class="zoom" id="zoomgrp">
+    <button id="zoom-out" aria-label="Reducir zoom" title="Reducir zoom">−</button>
+    <input id="zoom" type="range" min="10" max="200" step="1" value="50" aria-label="Zoom">
+    <button id="zoom-in" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
+    <span id="zoomval">50 %</span>
+    <button id="zoomfit" aria-label="Ajustar a la página" title="Ajustar a la página" data-ico="fit"></button>
+  </div>
+  <span class="st-ver">Binam Data 0.1</span>
+</footer>
+
+<input type="file" id="file-open" accept=".json,.binam,.binam.json,.openbi,.openbi.json,.pbix" hidden>
+<input type="file" id="file-csv" accept=".csv,.txt,.tsv" hidden>
+<div id="toast" role="status"></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="vivo/viewer.js"></script>
+</body>
+</html>

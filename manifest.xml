@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Complemento de contenido para PowerPoint. La página se genera con sitio.mjs y se publica en la dirección de SourceLocation. -->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ContentApp">
+  <Id>6f0c2a9e-3b7d-4f51-9a52-0c8d1e6b4a10</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Binam Data</ProviderName>
+  <DefaultLocale>es-ES</DefaultLocale>
+  <DisplayName DefaultValue="Binam Data: informe vivo"/>
+  <Description DefaultValue="Muestra en una diapositiva un informe de Binam Data con filtrado cruzado. Los datos van dentro de la presentación."/>
+  <Hosts><Host Name="Presentation"/></Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://benjaminsvg.github.io/binam-vivo/index.html"/>
+    <RequestedWidth>960</RequestedWidth>
+    <RequestedHeight>540</RequestedHeight>
+  </DefaultSettings>
+  <Permissions>Restricted</Permissions>
+  <AllowSnapshot>true</AllowSnapshot>
+</OfficeApp>

@@ -1,0 +1,17 @@
+/* Visor de datos vivos: del cascarón de la app solo quedan el lienzo y las pestañas de página. */
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+.titlebar, .menubar, .ribbon, .leftnav, .rpane, .statusbar, #toast:empty,
+#view-data, #view-model, #view-pq, #view-dax,
+.pg-dev, .pg-nav, .pg-add, .pg-del, .emptypage, #welcome,
+.visual .grip, .visual .rh, .vicons, .vtools, .vint, .sl-erase { display: none !important; }
+.shell { display: flex !important; height: 100vh !important; grid-template-columns: none !important; }
+.shell > main { flex: 1; min-width: 0; min-height: 0; display: flex; }
+#view-report { display: flex !important; flex: 1; min-width: 0; }
+#view-report > .center { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#canvaswrap { flex: 1; min-height: 0; }
+#canvas .visual { cursor: default; }
+.visual .vh { visibility: hidden; } /* ocupa su alto: los gráficos miden lo mismo que en la app */
+.visual.sel { outline: none !important; }
+.visual.vivo-still { padding: 0; border: 0; background: none; box-shadow: none; }
+.visual.vivo-still > img { width: 100%; height: 100%; display: block; }
+#vivo-msg { font: 14px "Segoe UI", sans-serif; color: #605e5c; padding: 16px; }
