@@ -636,7 +636,7 @@
     document.head.append(h("style", { id: "pgstyle" }, [...root.children].map((s, i) => `@page pg${i}{size:${parseFloat(s.style.width)}px ${parseFloat(s.style.height)}px;margin:0}`).join("")));
     document.body.classList.add("printing");
     const n = root.children.length;
-    if (!opts.noPrint) { window.print(); M.endPdf(); }
+    if (!opts.noPrint) { if (await PROT.exportar()) window.print(); M.endPdf(); }
     return n;
   };
   window.addEventListener("afterprint", () => M.endPdf());
@@ -680,6 +680,7 @@
   Object.assign(ACT, { undo: () => M.undo(), redo: () => M.redo(), palette: () => M.palette(), pdf: () => M.pdf() });
 
   document.addEventListener("keydown", (e) => {
+    if (document.querySelector("dialog[open]")) return;
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, typing = (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) && document.activeElement.id !== "pal-in";
     if (mod && k === "k") { e.preventDefault(); M.palette(); }
     else if (mod && k === "z" && !typing && ["report", "data", "model"].includes(S.view)) { e.preventDefault(); e.shiftKey ? M.redo() : M.undo(); }

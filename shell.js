@@ -11,7 +11,7 @@ const G = (name, ...items) => ({ name, items });
 const D = (label, i, o = "big") => R(label, i, null, o);
 
 function rbtn(b) {
-  const label = tr(b.label), flat = label.replace(/\n/g, " ");
+  const label = tr(b.act === "proteger" && window.PROT ? PROT.etiqueta() : b.label), flat = label.replace(/\n/g, " ");
   const lines = label.split("\n");
   return h("button", { class: "rbtn " + (b.big ? "big" : "small"), "data-act": b.act || "na:" + b.label.replace(/\n/g, " "), "aria-label": flat, "data-i": b.i,
     title: b.tip ? tr(b.tip) : flat },
@@ -29,6 +29,7 @@ let CTXX = () => []; // contextual tabs for a context: [[name, panelFn]] (chrome
 const consultas = () => G("Consultas", R("Transformar\ndatos", "transform", "view:pq", "big dd tip:Abrir Binam Queries"), R("Actualizar", "refresh", "refresh", "big dd tip:Actualizar las consultas de Binam Queries"));
 const insertar = () => G("Insertar", R("Nuevo objeto\nvisual", "newvisual", "newvisual", "big"), R("Cuadro de\ntexto", "textbox", "textbox", "big"), R("Más objetos\nvisuales", "morevisuals", "morevisuals", "big dd"));
 const calculos = () => G("Cálculos", R("Nuevo cálculo\nvisual", "fxvisual", "vcalc", "big"), R("Nueva\nmedida", "calc", "newmeasure", "big"), R("Medida\nrápida", "bolt", "qm", "big"));
+const proteger = () => R("Proteger con\ncontraseña", "lockfile", "proteger", "big");
 const confid = () => G("Confidencialidad", R("Confidencialidad", "lockfile", "sensitivity", "big dd"));
 const compartir = () => G("Compartir", R("Publicar", "publish", "publish", "big"),
   R("Carpeta\ncompartida", "share", "menuCompartido", "big dd tip:Compartir el informe en una carpeta que ya se sincroniza"));
@@ -41,7 +42,7 @@ const seguridad = () => G("Seguridad", R("Administrar\nroles", "roles", "roles",
 const qna = () => G("Preguntas y respuestas", R("Configuración de Preguntas y\nrespuestas", "qna2", "qnaconfig", "big"), R("Lenguaje", "lang", "langmenu", "big dd"), R("Esquema\nlingüístico", "bigA", "lingschema", "big"));
 const url = (u) => "url:" + u;
 const link = (label, i, u, tip) => R(label, i, url(u), "big tip:" + tip);
-const archivo = () => [G("Proyecto", R("Inicio", "home", "startscreen", "big tip:Volver a la pantalla de inicio"), R("Cerrar\ninforme", "folder", "closereport", "big tip:Cerrar el informe y volver a la pantalla de inicio"), R("Abrir…", "folder", "open", "big"), R("Abrir informe\ncompartido", "people", "abrirCompartido", "big tip:Abrir un informe compartido desde su carpeta"), R("Abrir proyecto\nde informe…", "folder", "pbip", "big tip:Abrir un proyecto PBIP, una plantilla PBIT, TMDL o model.bim con sus datos (función propia de Binam Data)"), R("Guardar", "save", "save", "big tip:Guardar y descargar el proyecto"), R("Guardar\ncomo", "save", "saveas", "big"), R("Cargar\nejemplo", "db", "sample", "big tip:Cargar el proyecto de ejemplo"), R("Descargar\nproyecto", "share", "save", "big"), R("Publicar", "publish", "publish", "big")),
+const archivo = () => [G("Proyecto", R("Inicio", "home", "startscreen", "big tip:Volver a la pantalla de inicio"), R("Cerrar\ninforme", "folder", "closereport", "big tip:Cerrar el informe y volver a la pantalla de inicio"), R("Abrir…", "folder", "open", "big"), R("Abrir informe\ncompartido", "people", "abrirCompartido", "big tip:Abrir un informe compartido desde su carpeta"), R("Abrir proyecto\nde informe…", "folder", "pbip", "big tip:Abrir un proyecto PBIP, una plantilla PBIT, TMDL o model.bim con sus datos (función propia de Binam Data)"), R("Guardar", "save", "save", "big tip:Guardar y descargar el proyecto"), R("Guardar\ncomo", "save", "saveas", "big"), proteger(), R("Cargar\nejemplo", "db", "sample", "big tip:Cargar el proyecto de ejemplo"), R("Descargar\nproyecto", "share", "save", "big"), R("Publicar", "publish", "publish", "big")),
   G("Datos", R("Obtener\ndatos", "db", "getdata", "big"), R("Introducir\ndatos", "enter", "enter", "big")),
   // medido en Desktop 2.160 (notes/41 A): Exportar solo ofrece «Plantilla de Power BI» y «Exportar a PDF»; las extensiones propias de Binam Data van en su submenú
   G("Exportar", R("Plantilla de\ninforme", "share", "exportpbit", "big tip:Guarda una plantilla .pbit (modelo, consultas de Binam Queries e informe, sin datos)"), R("Exportar a\nPDF", "report", "pdf", "big tip:Genera un PDF con todas las páginas"), R("Exportar a\nPowerPoint", "report", "pptx", "big tip:Genera una presentación .pptx con una diapositiva por página"), R("Extensiones de\nBinam Data", "report", "obxext", "big dd tip:Funciones adicionales de Binam Data")),

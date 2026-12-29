@@ -13,6 +13,8 @@ const SCRIPTS = ["i18n.js", "lang/en-base.js", "lang/en-pq.js", "lang/en-visuals
 const LIVE = new Set(["stackbar", "stackcol", "bar", "column", "pctbar", "pctcol", "line", "area", "stackarea", "pctarea", "combo", "combostack",
   "ribbon", "waterfall", "funnel", "scatter", "pie", "donut", "treemap", "gauge", "kpi", "card", "multicard", "table", "matrix", "slicer"]);
 const PASSIVE = new Set(["textbox", "shape", "image", "button", "navigator"]);
+/* todo lo que necesita la página del visor, además de index.html y data.json (src/sitio.rs lleva la misma lista) */
+const FILES = [...SCRIPTS, "vivo/cifrado.js", "vivo/viewer.js", "style.css", "vivo/viewer.css"];
 const PNG = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
 
 const clone = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
@@ -39,7 +41,22 @@ function sanitizeReport(report) {
     // un objeto oculto no se dibuja, salvo que sea un segmentador: sigue filtrando
     visuals: (p.visuals || []).filter((v) => v && (!v.hidden || v.type === "slicer")).map(sanitizeVisual).filter(Boolean),
   })) };
-  for (const k of ["bookmarks", "queries"]) delete out[k];
+  return scrub(out);
+}
+/* Nada que el visor no use: el informe puede llevar paquetes de visuales propios, filtros sin aplicar tal como venían en el
+   .pbix, nombres de campos ocultos e imágenes de páginas que no viajan. */
+function scrub(out) {
+  for (const k of ["bookmarks", "queries", "meta", "githubPages", "hiddenFields", "mdlCards"]) delete out[k];
+  if (out.pbi) {
+    const { theme, baseTheme, baseThemeDefaults, resources, legacyLayout } = out.pbi;
+    out.pbi = { theme, baseTheme, baseThemeDefaults, legacyLayout: legacyLayout && { baseTheme: legacyLayout.baseTheme } };
+  }
+  const bare = ({ unmapped, filterConfigExtra, dropped, droppedProj, ...rest }) => rest;
+  out.pages = out.pages.map((p) => ({ ...p, ...(p.pbi && { pbi: bare(p.pbi) }), visuals: p.visuals.map((v) => (v.pbi ? { ...v, pbi: bare(v.pbi) } : v)) }));
+  if (out.pbi?.resources) {
+    const { resources, ...pbi } = out.pbi, text = JSON.stringify({ ...out, pbi });
+    out.pbi = { ...pbi, resources: Object.fromEntries(Object.entries(resources).filter(([name]) => text.includes(JSON.stringify(name).slice(1, -1)))) };
+  }
   return out;
 }
 
@@ -61,13 +78,14 @@ function viewerIndex(index, { addin = false } = {}) {
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="vivo/viewer.css">
 </head>
-${body}${addin ? `<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>\n` : ""}<script src="vivo/viewer.js"></script>
+${body}${addin ? `<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>\n` : ""}<script src="vivo/cifrado.js"></script>
+<script src="vivo/viewer.js"></script>
 </body>
 </html>
 `;
 }
 
-window.VIVOLIB = { SCRIPTS, LIVE, PASSIVE, keyOf, sanitizeReport, shownPage, shell: viewerIndex };
+window.VIVOLIB = { SCRIPTS, FILES, LIVE, PASSIVE, keyOf, sanitizeReport, shownPage, shell: viewerIndex };
 if (!document.documentElement.hasAttribute("data-vivo")) return;
 
 /* ====================== arranque del visor ====================== */
@@ -79,6 +97,7 @@ for (const k of ["localStorage", "sessionStorage"]) try { Object.defineProperty(
 
 /* solo lectura: nada de arrastrar, editar, menús ni atajos; los clics en los datos y los controles siguen */
 for (const type of ["mousedown", "dblclick", "contextmenu", "keydown", "dragstart", "drop"]) window.addEventListener(type, (e) => {
+  if (e.target.closest?.("#vivo-clave")) return; // la contraseña se escribe y se pega con normalidad
   if (type === "keydown" && ["Tab", "Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) && e.target.closest?.("input,button,select")) return;
   if (type === "mousedown" && e.target.closest?.("input,select,.sl-list")) return;
   e.stopPropagation();
@@ -95,12 +114,53 @@ function officeData() {
     ok(typeof raw === "string" ? JSON.parse(raw) : raw || null);
   }));
 }
+/* Pide la contraseña hasta que el contenido se abre. No se guarda en ningún sitio. */
+function unlock(box) {
+  const t = (es, en) => (EN() ? en : es);
+  const broken = () => { say(t("El archivo protegido no es válido.", "The protected file is not valid.")); return null; };
+  try { window.CIFRADO.revisar(box); } catch { return broken(); }
+  if (!window.crypto?.subtle) { say(t("Abre esta página con https para poder descifrarla.", "Open this page over https to decrypt it.")); return null; }
+  const el = (tag, props) => Object.assign(document.createElement(tag), props);
+  const panel = el("div", { id: "vivo-clave" });
+  const input = el("input", { type: "password", id: "vivo-password", autocomplete: "off" });
+  const button = el("button", { type: "button", id: "vivo-abrir", textContent: t("Abrir", "Open") });
+  const status = el("p", { id: "vivo-error" });
+  status.setAttribute("role", "alert");
+  input.setAttribute("aria-label", t("Contraseña", "Password"));
+  panel.append(el("p", { textContent: t("Este informe está protegido con contraseña.", "This report is password protected.") }), input, " ", button, status);
+  document.body.append(panel);
+  input.focus();
+  return new Promise((ok) => {
+    let busy = false;
+    const open = async () => {
+      if (busy || !input.value) return;
+      busy = true; button.disabled = true;
+      status.textContent = t("Abriendo…", "Opening…");
+      try {
+        const data = JSON.parse(await window.CIFRADO.abrir(box, input.value));
+        panel.remove();
+        ok(data);
+      } catch {
+        status.textContent = t("Contraseña incorrecta, o el archivo ha sido alterado.", "Wrong password, or the file has been altered.");
+        busy = false; button.disabled = false;
+        input.select();
+      }
+    };
+    button.addEventListener("click", open);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  });
+}
+/* La web publicada solo admite datos cifrados; el complemento de PowerPoint, cifrados o no, según se exportara. */
 async function readData() {
   if (host) return host.data;
   if (window.__BINAM_DATA__) return window.__BINAM_DATA__;
-  if (window.Office) return officeData();
+  if (window.Office) {
+    const stored = await officeData();
+    return window.CIFRADO.esSobre(stored) ? unlock(stored) : stored;
+  }
   const r = await netFetch("data.json");
-  return r.ok ? r.json() : null;
+  const box = r.ok ? await r.json() : null;
+  return window.CIFRADO.esSobre(box) ? unlock(box) : null;
 }
 
 let DATA, inflight = 0;
@@ -131,6 +191,7 @@ const loadScript = (src) => new Promise((ok, no) => {
 
 async function main() {
   DATA = await readData();
+  if (document.getElementById("vivo-msg")) return;
   if (!DATA || DATA.v !== 1 || !DATA.report || !Array.isArray(DATA.report.pages) || !DATA.model) return say(nothing());
   DATA.cache = DATA.cache || {};
   if (host) DATA.report = host.data.report = sanitizeReport(DATA.report);

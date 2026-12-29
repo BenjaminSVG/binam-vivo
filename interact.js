@@ -492,16 +492,17 @@
 
   /* ---------- keyboard ---------- */
   document.addEventListener("keydown", (e) => {
-    if (S.view !== "report" || typing() || document.querySelector(".mdl-modal,#palette")) return;
+    if (S.view !== "report" || typing() || document.querySelector(".mdl-modal,#palette,dialog[open]")) return;
     const k = e.key, mod = e.ctrlKey || e.metaKey, kl = k.toLowerCase();
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (mod && kl === "a") { stop(); A.all(); }
+    if (mod && kl === "s") { stop(); ACT.save(); }
+    else if (S.reading) return;
+    else if (mod && kl === "a") { stop(); A.all(); }
     else if (mod && kl === "c" && ids().length) { stop(); A.copy(); }
     else if (mod && kl === "x" && ids().length) { stop(); A.copy(); A.del(); }
     else if (mod && kl === "v") { stop(); if (IX.clip) A.paste(); }
     else if (mod && kl === "d") { stop(); } // Desktop 2.159: Ctrl+D no hace nada
     else if (mod && kl === "g" && S.multi.size > 1) { stop(); e.shiftKey ? A.ungroup() : A.group(); }
-    else if (mod && kl === "s") { stop(); ACT.save(); }
     else if ((k === "Delete" || k === "Backspace") && ids().length) { stop(); A.del(); }
     else if (k.startsWith("Arrow") && mod) { stop(); } // Ctrl+flecha no hace nada en Desktop
     else if (k.startsWith("Arrow") && ids().length) { stop(); const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; const u = IX.grid ? [1, 1] : [(e.shiftKey ? 10 : 1) / cw(), (e.shiftKey ? 10 : 1) / ROW_H]; A.nudge(d[0] * u[0], d[1] * u[1]); }

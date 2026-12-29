@@ -571,6 +571,7 @@ I18N.server = {
   "No existe la consulta indicada.": "The specified query does not exist.",
   "Los datos cargados no corresponden a la consulta. Actualiza los datos antes de seguir limpiando.": "The loaded data does not match the query. Refresh the data before cleaning further.",
   "No se pudo aplicar el paso a los datos cargados.": "The step could not be applied to the loaded data.",
+  "La limpieza perdería precisión en algún entero de la tabla.": "Cleaning would lose precision in an integer in this table.",
   "No hay una copia anterior de esta tabla en la sesión; no se puede deshacer.": "There is no earlier copy of this table in this session, so it cannot be undone.",
   "La columna participa en una relación; quita primero la relación.": "The column is part of a relationship; remove the relationship first.",
   "Envía un objeto de argumentos.": "Pass an arguments object.",
@@ -647,5 +648,12 @@ I18N.server = {
   "El programa no admite ese nombre de modelo.": "The program does not accept that model name.",
   "El programa terminó con un error. Comprueba la sesión y el modelo.": "The program ended with an error. Check your sign-in and the model.",
   "Confirma que los datos se enviarán al servicio en internet de ese programa.": "Confirm that data will be sent to that program's internet service.",
-  "Este proveedor no usa clave de API: inicia sesión en el programa.": "This provider does not use an API key: sign in to the program."
+  "Este proveedor no usa clave de API: inicia sesión en el programa.": "This provider does not use an API key: sign in to the program.",
+  "La contraseña es incorrecta o el archivo está dañado.": "The password is wrong or the file is damaged.",
+  "El archivo protegido está dañado o usa un formato que esta versión no admite.": "The protected file is damaged or uses a format this version does not support.",
+  "La contraseña es demasiado larga.": "The password is too long.",
+  "El proyecto está protegido con contraseña: ábrelo en Binam Data y escribe la contraseña.": "The project is password protected: open it in Binam Data and enter the password.",
+  "Proteger con contraseña requiere el servidor local.": "Password protection requires the local server.",
+  "Los scripts de R y Python no se ejecutan en un informe protegido: necesitan escribir los datos sin cifrar en disco.": "R and Python scripts do not run in a protected report: they need to write the data to disk unencrypted.",
+  "Este informe está protegido con contraseña: compártelo solo en una carpeta protegida con contraseña.": "This report is password protected: share it only in a password-protected folder.",
 };

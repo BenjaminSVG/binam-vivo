@@ -1184,3 +1184,16 @@ body.start-on #toast { z-index: 950; }
 .sitio-contenido input[type="text"] { display: block; width: 100%; }
 .sitio-contenido input[type="checkbox"] { width: auto; }
 .sitio-botones, .sitio-destinos { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Proteger con contraseña */
+.prot-dlg h3 { margin: 0; font-size: 15px; }
+.prot-fila { display: block; margin-top: 12px; font-size: 13px; }
+.prot-fila input { margin-top: 4px; }
+.prot-botones { display: flex; gap: 8px; margin-top: 10px; }
+.prot-botones button { padding: 5px 12px; border-radius: 6px; }
+.prot-dlg .prot-aviso { font-weight: 600; }
+.prot-dlg .prot-error:empty { display: none; }
+.prot-dlg .prot-error { color: var(--err, #c8453c); }
+.prot-dlg .prot-error.ok { color: var(--ink); }
+#st-prot { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; }
+#st-prot[hidden] { display: none; }

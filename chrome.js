@@ -55,14 +55,80 @@ ACT.na = (label) => {
 /* Iniciar sesión / Cuenta: perfil local (solo un nombre en este equipo). Firma las publicaciones en la carpeta compartida. */
 const PERFIL = "binam.perfil";
 window.localProfile = () => { try { return localStorage.getItem(PERFIL) || ""; } catch { return ""; } };
-function showProfile() { const b = $("#btn-signin"), n = window.localProfile(); if (b) b.textContent = n || tr("Iniciar sesión"); }
-ACT.signin = () => {
+const githubEndpoint = "/api/sitio/github/";
+let githubProfile;
+function showProfile() {
+  const button = $("#btn-signin");
+  if (button) button.textContent = (githubProfile?.disponible ? githubProfile.usuario : window.localProfile()) || tr("Iniciar sesión");
+}
+function editLocalProfile() {
   const name = h("input", { id: "perfil-nombre", class: "gdf-in", maxlength: 80, value: window.localProfile(), "aria-label": tr("Tu nombre") });
-  const m = dlg(tr("Perfil local"), [h("p", {}, tr("Binam Data no usa cuentas en línea. Este nombre se guarda solo en este equipo y firma lo que publicas en una carpeta compartida.")), h("label", { class: "gdf-row" }, tr("Tu nombre"), name)], []);
+  const m = dlg(tr("Perfil local"), [h("p", {}, tr("Este nombre se guarda en este equipo y firma tus publicaciones en carpetas compartidas.")), h("label", { class: "gdf-row" }, tr("Tu nombre"), name)], []);
   const save = (v) => { try { localStorage.setItem(PERFIL, v); } catch { return toast(tr("No se pudieron guardar las opciones en este equipo."), true); } showProfile(); m.remove(); };
-  m.querySelector(".md-f").append(h("button", { id: "perfil-salir", onclick: () => save("") }, tr("Cerrar sesión")), h("span", { class: "sp" }), h("button", { class: "primary", id: "perfil-ok", onclick: () => save(name.value.trim()) }, tr("Aceptar")), h("button", { onclick: () => m.remove() }, tr("Cancelar")));
+  m.querySelector(".md-f").append(h("button", { id: "perfil-salir", onclick: () => save("") }, tr("Borrar nombre")), h("span", { class: "sp" }), h("button", { class: "primary", id: "perfil-ok", onclick: () => save(name.value.trim()) }, tr("Aceptar")), h("button", { onclick: () => m.remove() }, tr("Cancelar")));
+}
+async function refreshGitHubProfile() {
+  githubProfile = await api("GET", githubEndpoint + "estado");
+  showProfile();
+}
+ACT.signin = async () => {
+  try {
+    await refreshGitHubProfile();
+  } catch {
+    return editLocalProfile();
+  }
+  if (!githubProfile.disponible) return editLocalProfile();
+  const content = h("div", {});
+  const status = h("p", { role: "status" });
+  const profile = h("button", { id: "gh-perfil", onclick: () => { m.remove(); editLocalProfile(); } }, tr("Perfil local"));
+  const m = dlg("Cuenta de GitHub", [content, status], [profile]);
+  const foot = m.querySelector(".md-f");
+  const action = h("button", { class: "primary" });
+  foot.append(h("span", { class: "sp" }), action, closeBtn(m));
+  const update = () => {
+    const { usuario, red } = githubProfile;
+    content.textContent = usuario || "";
+    action.textContent = tr(usuario ? "Cerrar sesión" : "Iniciar sesión");
+    action.disabled = !usuario && !red;
+    status.textContent = !usuario && !red ? tr("Activa las conexiones de red en Configuración > Seguridad.") : "";
+  };
+  action.onclick = async () => {
+    action.disabled = true;
+    profile.disabled = true;
+    status.textContent = "";
+    try {
+      if (githubProfile.usuario) {
+        await api("POST", githubEndpoint + "salir");
+      } else {
+        let state = await api("POST", githubEndpoint + "iniciar");
+        content.replaceChildren(
+          h("p", {}, tr("Introduce este código en GitHub.")),
+          h("p", {}, h("strong", {}, state.codigo)),
+          h("a", { href: "https://github.com/login/device", target: "_blank", rel: "noopener noreferrer" }, tr("Abrir GitHub")),
+        );
+        status.textContent = tr("Esperando la autorización de GitHub…");
+        while (m.isConnected && !state.usuario) {
+          await new Promise((resolve) => setTimeout(resolve, state.espera_ms));
+          if (!m.isConnected) return;
+          state = await api("POST", githubEndpoint + "consultar");
+        }
+        if (!state.usuario) return;
+      }
+      await refreshGitHubProfile();
+      update();
+    } catch (error) {
+      update();
+      status.textContent = tr(error.engineError || error.message);
+    } finally {
+      profile.disabled = false;
+    }
+  };
+  update();
 };
-document.addEventListener("DOMContentLoaded", showProfile);
+document.addEventListener("DOMContentLoaded", () => {
+  showProfile();
+  refreshGitHubProfile().catch(() => {});
+});
 
 /* Herramientas externas: en Binam Data son los clientes MCP (docs/GUIA-CONECTOR.md). Aquí solo se muestran las órdenes; no se ejecuta nada. */
 ACT.exttools = () => {
@@ -125,6 +191,7 @@ ACT.saveas = () => {
     if (!r || !r.path) return;
     try {
       await saveReport();
+      if (!await PROT.exportar()) return;
       const x = await api("POST", "/api/export_pbip", { dir: r.path });
       const w = (x.diagnostics || []).filter((d) => d.severity === "warning").length;
       m.remove(); toast(w ? `PBIP guardado (${w} aviso(s)): ${x.pbip}` : `PBIP guardado: ${x.pbip}`, !!w);
@@ -753,7 +820,8 @@ function showLabel() {
 ACT.langmenu = () => popmenu([["es", "Español"], ["en", "English"]].map(([v, t]) => [t + (I18N.lang === v ? " ✓" : ""), () => { I18N.set(v); ACT.notice(tr("Idioma de la interfaz"), tr("Se aplicará al reiniciar Binam Data.")); }]));
 ACT.sensitivity = () => {
   const cur = S.report.sensitivity || "";
-  popmenu([["", "Sin etiqueta"], ...LABELS.map((l) => [l, l])].map(([v, l]) => [tr(l) + (cur === v ? " ✓" : ""), () => { if (v) S.report.sensitivity = v; else delete S.report.sensitivity; saveReport(); showLabel(); }]));
+  popmenu([...[["", "Sin etiqueta"], ...LABELS.map((l) => [l, l])].map(([v, l]) => [tr(l) + (cur === v ? " ✓" : ""), () => { if (v) S.report.sensitivity = v; else delete S.report.sensitivity; saveReport(); showLabel(); }]),
+    [tr(PROT.etiqueta()).replace("\n", " "), () => ACT.proteger()]]);
 };
 
 /* Actualización automática de página: cada N segundos vuelve a ejecutar las consultas y redibuja (report.pages[].autoRefresh) */

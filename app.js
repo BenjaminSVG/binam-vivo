@@ -128,7 +128,7 @@ async function api(method, url, body) {
   if (!r.ok) { const e = new Error(j.error || r.statusText); e.status = r.status; e.code = j.code; e.engineError = engineError; throw e; } // status/code: script_confirm.js distingue script_confirmation_required
   if (method !== "GET" && typeof GDX !== "undefined") {
     const route = url.split("?")[0];
-    if (["/api/import_pbip", "/api/import/pbix", "/api/project", "/api/import/sample"].includes(route) && j.status !== "pending_confirmation") { GDX.dirty.on = false; S.file = S.confirmOverwrite = null; }
+    if (["/api/import_pbip", "/api/import/pbix", "/api/project", "/api/import/sample"].includes(route) && !/^pending_(confirmation|password)$/.test(j.status)) { GDX.dirty.on = false; S.file = S.confirmOverwrite = null; }
     if (/^\/api\/(?:import\/csv|table|relationships|measures(?:\/rename)?|meta|calc\/(?:column|table)|sortby|displayfolder|datacategory|synonyms|parameter\/(?:fields|whatif)|calcgroup|roles|hierarchy|datetable|autodate(?:\/all)?|queries(?:\/refresh)?|refresh)$/.test(route)) GDX.dirty.on = true;
   }
   return j;
@@ -230,6 +230,7 @@ window.projectFile = (path, saved = false) => {
   START.remember({ name, kind: "project", ...(/\.pbix$/i.test(name) && name !== path ? { path } : {}), loc: path.slice(0, -name.length).replace(/[\\/]$/, "") || "Este equipo" });
 };
 window.saveFile = async (name, mime, text) => {
+  if (!/\.binam$/i.test(name) && !await PROT.exportar()) return false;
   if (NAT()) { const r = await NAT().call("save", { name, text }); if (r && /\.binam$/i.test(r.path)) projectFile(r.path, true); if (r) toast(tr("Guardado: ") + r.path); return !!r; }
   const a = h("a", { href: URL.createObjectURL(new Blob([text], { type: mime })), download: name });
   document.body.append(a); a.click(); a.remove(); return true;
@@ -324,7 +325,8 @@ function renderLoadBand() {
 // Guardar en la app de escritorio: en el archivo activo sin preguntar; sin él, Guardar como
 async function saveActive() {
   const file = S.file;
-  if (!file) return PBFILE.saveAsNative();
+  // un informe protegido solo se guarda cifrado: un .pbix activo pasa por Guardar como (.binam)
+  if (!file || (PROT.protegido() && /\.pbix$/i.test(file))) return PBFILE.saveAsNative();
   if (S.confirmOverwrite === file && !await DLG.confirm(tr("Binam Data volverá a escribir «{0}» con su propio formato: puede que la aplicación de escritorio de referencia no conserve todo su contenido o no lo abra. ¿Sobrescribir?", file), { ok: "Sobrescribir", danger: true })) return false;
   await api("PUT", "/api/report", JSON.stringify(S.report, REPORT_REPLACER));
   const text = /\.pbix$/i.test(file) ? "" : JSON.stringify(await api("GET", "/api/project"));
@@ -439,7 +441,10 @@ async function prepararRecuperacion() {
 }
 
 async function restaurarCopia(id) {
-  const estado = await api("POST", "/api/version/recuperar", JSON.stringify({ id }));
+  const pedir = (contrasena) => api("POST", "/api/version/recuperar", JSON.stringify({ id, contrasena }));
+  let estado = await pedir();
+  if (estado.status === "pending_password") estado = await PROT.conContrasena(pedir);
+  if (!estado) return false;
   const coincide = await NAT().call("rutaRecuperada", { copia: id });
   await loadAll();
   copiaRecuperada = id;
@@ -454,6 +459,7 @@ async function restaurarCopia(id) {
   if (coincide && !GDX.dirty.on && !PQ.dirty) {
     await borrarCopiaRecuperada().catch((error) => toast(error.message, true));
   }
+  return true;
 }
 
 async function ofrecerRecuperacion() {
@@ -468,7 +474,7 @@ async function ofrecerRecuperacion() {
         catch (error) { toast(error.message, true); }
       } }, tr("Descartar")),
       h("button", { class: "primary", onclick: async () => {
-        try { if (await confirmReplace()) { await restaurarCopia(id); modal.remove(); } }
+        try { if (await confirmReplace() && await restaurarCopia(id)) modal.remove(); }
         catch (error) { toast(error.message, true); }
       } }, tr("Recuperar")),
     );
@@ -532,7 +538,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#mdl-tab-all").onclick = () => mdlTab(false);
   $("#mdl-tab-det").onclick = () => mdlTab(true);
   document.addEventListener("keydown", (e) => {
-    if ((e.key === "Delete" || e.key === "Backspace") && S.view === "report" && S.sel && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) deleteVisual(S.sel);
+    if ((e.key === "Delete" || e.key === "Backspace") && S.view === "report" && !S.reading && S.sel && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) deleteVisual(S.sel);
   });
   window.addEventListener("resize", () => applyZoom());
   // los paneles, los avisos y las barras aparecen después del primer dibujo: el ajuste a la página sigue al hueco real (notes/68 R68)
@@ -547,11 +553,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const nativo = NAT();
     if (!nativo) return;
     const id = nativo.recuperacion?.id;
-    if (id && !nativo.project && !nativo.startup) {
+    if (id && !nativo.project && !nativo.startup && !nativo.protegido) {
       try { await restaurarCopia(id); return; }
       catch (error) { toast(error.message, true); }
     }
     if (nativo.project) projectFile(nativo.project);
+    // .binam protegido abierto desde el Explorador: se lee como un reciente y pide la contraseña
+    if (nativo.protegido) {
+      sessionStorage.setItem("startupConsumed", "1");
+      const r = await nativo.call("recentProject", { path: nativo.protegido });
+      if (r) await window.openFileText(nativo.protegido, r.text);
+    }
     if (nativo.startup) {
       sessionStorage.setItem("startupConsumed", "1");
       await window.importPbip(nativo.startup);
